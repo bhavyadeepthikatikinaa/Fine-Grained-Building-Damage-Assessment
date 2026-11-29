@@ -1,0 +1,168 @@
+/* =====================================================================
+   stitch.css — design tokens + base components (Material-3 / Stitch style)
+
+   This file is the "look" of the app. It is written in the same token-based
+   style Google Stitch exports (colour roles, radii, elevation, type scale),
+   so you can:
+     • tweak the :root tokens below to re-colour the whole site, or
+     • paste the CSS from your own Stitch design over these tokens/components.
+   Layout that is specific to this app lives in app.css.
+   ===================================================================== */
+
+:root {
+  /* typography */
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Nunito", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+
+  /* colour roles — warm, cozy palette */
+  --primary: #B4552D;             /* terracotta */
+  --on-primary: #FFFFFF;
+  --primary-container: #FFDCCB;
+  --on-primary-container: #3B1200;
+  --secondary: #5F7A55;           /* moss */
+  --secondary-container: #DDEBD0;
+  --on-secondary-container: #1B2E14;
+  --tertiary: #7A4E9B;            /* plum (uncertainty) */
+  --tertiary-container: #EEDCFA;
+  --danger: #B23A48;
+  --warning: #E07B39;
+  --amber: #E9B44C;
+  --sage: #6E9B6E;
+
+  --surface: #FBF3E8;
+  --surface-lowest: #FFFDF9;
+  --surface-low: #FAF0E2;
+  --surface-high: #F2E4D2;
+  --on-surface: #2E2118;
+  --on-surface-variant: #6E5B4D;
+  --outline: #CDB8A3;
+  --outline-variant: #E8D8C6;
+
+  /* shape */
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-xl: 34px;
+  --r-full: 999px;
+
+  /* elevation */
+  --shadow-1: 0 1px 2px rgba(74, 44, 20, .07), 0 4px 14px rgba(74, 44, 20, .05);
+  --shadow-2: 0 2px 4px rgba(74, 44, 20, .07), 0 14px 34px rgba(74, 44, 20, .10);
+  --shadow-3: 0 6px 12px rgba(74, 44, 20, .10), 0 26px 60px rgba(74, 44, 20, .16);
+
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* ------------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-surface);
+  background:
+    radial-gradient(900px 520px at 8% -6%, rgba(233, 180, 76, .22), transparent 60%),
+    radial-gradient(800px 560px at 100% 4%, rgba(180, 85, 45, .10), transparent 60%),
+    radial-gradient(900px 640px at 90% 110%, rgba(110, 155, 110, .18), transparent 60%),
+    var(--surface);
+  background-attachment: fixed;
+}
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; margin: 0; letter-spacing: -.01em; }
+h3 { font-size: 1.12rem; }
+h4 { font-family: var(--font-body); font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--on-surface-variant); margin: 22px 0 10px; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+::selection { background: var(--primary-container); }
+:focus-visible { outline: 3px solid rgba(180, 85, 45, .45); outline-offset: 2px; }
+.muted { color: var(--on-surface-variant); }
+.ic { width: 1.15em; height: 1.15em; flex: none; }
+
+/* ------------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px; padding: 0 18px;
+  border: 0; border-radius: var(--r-full);
+  font-weight: 800; font-size: .9rem; letter-spacing: .01em;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-filled { background: var(--primary); color: var(--on-primary); box-shadow: 0 6px 16px rgba(180, 85, 45, .32); }
+.btn-filled:hover:not(:disabled) { box-shadow: 0 10px 22px rgba(180, 85, 45, .4); transform: translateY(-1px); }
+.btn-tonal { background: var(--primary-container); color: var(--on-primary-container); }
+.btn-tonal:hover:not(:disabled) { background: #FFCFB8; }
+.btn-text { background: transparent; color: var(--primary); }
+.btn-text:hover { background: rgba(180, 85, 45, .08); }
+.btn-danger { background: transparent; color: var(--danger); }
+.btn-danger:hover { background: rgba(178, 58, 72, .10); }
+.btn-sm { height: 34px; padding: 0 14px; font-size: .82rem; }
+
+/* ------------------------------------------------------------------ surfaces */
+.card {
+  background: var(--surface-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  padding: 22px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+
+/* ------------------------------------------------------------------ chips, pills */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px; border-radius: var(--r-full);
+  font-size: .8rem; font-weight: 700;
+  background: var(--surface-high); color: var(--on-surface-variant);
+  border: 1px solid transparent;
+}
+button.chip { cursor: pointer; transition: background .15s, transform .15s var(--ease); }
+button.chip:hover { background: var(--primary-container); color: var(--on-primary-container); transform: translateY(-1px); }
+.chip.human  { background: #D5F0EA; color: #0B5F53; }
+.chip.object { background: #DCE6FA; color: #1E3F8A; }
+.chip.risk   { background: #F9D9DC; color: #7C1F2B; }
+
+/* ------------------------------------------------------------------ segmented control */
+.seg { display: inline-flex; padding: 4px; gap: 2px; background: var(--surface-high); border-radius: var(--r-full); }
+.seg button {
+  border: 0; background: transparent; padding: 7px 16px; border-radius: var(--r-full);
+  font-weight: 800; font-size: .84rem; color: var(--on-surface-variant);
+  transition: background .2s var(--ease), color .2s, box-shadow .2s;
+}
+.seg button.active { background: var(--surface-lowest); color: var(--primary); box-shadow: var(--shadow-1); }
+
+/* ------------------------------------------------------------------ switch */
+.toggle { position: relative; display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: .85rem; cursor: pointer; user-select: none; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle .knob { width: 38px; height: 22px; border-radius: var(--r-full); background: var(--outline); position: relative; transition: background .2s; }
+.toggle .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .22s var(--ease); }
+.toggle input:checked + .knob { background: var(--secondary); }
+.toggle input:checked + .knob::after { transform: translateX(16px); }
+.toggle input:focus-visible + .knob { outline: 3px solid rgba(95, 122, 85, .4); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ range + select */
+.slider { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: .85rem; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 120px; height: 6px; border-radius: var(--r-full); background: var(--outline-variant); outline-offset: 6px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--primary); border: 3px solid #fff; box-shadow: var(--shadow-1); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 3px solid #fff; }
+
+.select { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .85rem; color: var(--on-surface-variant); }
+.select select { border: 1px solid var(--outline); background: var(--surface-lowest); border-radius: var(--r-full); padding: 8px 14px; font-weight: 700; color: var(--on-surface); }
+
+/* ------------------------------------------------------------------ toast */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+  background: var(--on-surface); color: var(--surface-lowest);
+  padding: 12px 20px; border-radius: var(--r-full); font-weight: 700; font-size: .9rem;
+  box-shadow: var(--shadow-3); z-index: 50; max-width: min(92vw, 520px);
+  animation: toast-in .3s var(--ease);
+}
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

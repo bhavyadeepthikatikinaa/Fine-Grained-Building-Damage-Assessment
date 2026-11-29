@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hearthlight · Building damage atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stitch.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+
+<!-- ───────── icon sprite (inline so the app works offline) ───────── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-lantern" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-5a2 2 0 0 1 4 0v5"/></symbol>
+  </defs>
+</svg>
+
+<!-- ───────── top bar ───────── -->
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Hearthlight home">
+    <span class="brand-mark"><svg class="ic"><use href="#i-lantern"/></svg></span>
+    <span class="brand-text"><strong>Hearthlight</strong><small>Building damage atlas</small></span>
+  </a>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-view="analyze">Analyze</button>
+    <button class="nav-btn" data-view="archive">Archive <span class="count-pill" id="archiveCount">0</span></button>
+  </nav>
+
+  <div class="search" id="searchBox">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input id="searchInput" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Search saved scenes — name, person, severe, #id…">
+    <div class="suggest" id="suggest" hidden></div>
+  </div>
+
+  <div class="engine-pill" id="enginePill" title="Detector currently in use">
+    <span class="dot"></span><span id="engineText">Warming up…</span>
+  </div>
+</header>
+
+<main>
+  <!-- ═════════════ ANALYZE ═════════════ -->
+  <section id="view-analyze" class="view active">
+
+    <!-- landing / dropzone -->
+    <div id="landing" class="landing">
+      <div class="hero">
+        <p class="eyebrow">Fine-grained damage · Uncertainty mapping</p>
+        <h1>Drop in a photo and watch every building get read, tile by tile.</h1>
+        <p class="lede">Hearthlight finds people and objects with a deep-learning detector, grades each patch of the scene from
+          <em>no damage</em> to <em>destroyed</em>, and shows how sure it is — so you know where a human should look twice.</p>
+        <div class="chip-row">
+          <span class="chip">YOLOv8 detection</span>
+          <span class="chip">OpenCV tile features</span>
+          <span class="chip">k-means regularisation</span>
+          <span class="chip">Monte-Carlo uncertainty</span>
+          <span class="chip">Local SQLite archive</span>
+        </div>
+      </div>
+
+      <label id="dropzone" class="dropzone" tabindex="0">
+        <input id="fileInput" type="file" accept="image/*" hidden>
+        <svg class="dz-art" viewBox="0 0 220 150" aria-hidden="true">
+          <circle cx="170" cy="38" r="20" fill="#FFE2B0"/>
+          <circle cx="170" cy="38" r="32" fill="#FFE2B0" opacity=".35"/>
+          <path d="M0 132h220" stroke="#D9C3AB" stroke-width="3" stroke-linecap="round"/>
+          <rect x="30" y="66" width="62" height="66" rx="6" fill="#E9C9AE"/>
+          <path d="M24 70l37-32 37 32z" fill="#B4552D"/>
+          <rect x="52" y="92" width="18" height="40" rx="3" fill="#7A3A1E"/>
+          <rect x="38" y="78" width="12" height="12" rx="2" fill="#FFE2B0"/>
+          <rect x="100" y="90" width="52" height="42" rx="5" fill="#D9C9B4"/>
+          <path d="M96 94l30-24 30 24z" fill="#8B6F5A"/>
+          <path d="M112 132l10-14 10 14z" fill="#B23A48" opacity=".85"/>
+          <circle cx="188" cy="118" r="7" fill="#6E9B6E"/><rect x="186" y="118" width="4" height="14" fill="#5B7C55"/>
+        </svg>
+        <span class="dz-title">Drop an image here</span>
+        <span class="dz-sub">or <u>browse your files</u> · JPG, PNG, WEBP up to 30&nbsp;MB</span>
+      </label>
+    </div>
+
+    <!-- workspace -->
+    <div id="workspace" class="workspace" hidden>
+      <div class="stage-col">
+        <div class="card stage-card">
+          <div class="stage-head">
+            <div class="stage-title">
+              <h2 id="stageTitle">Scene</h2>
+              <p id="stageMeta" class="muted"></p>
+            </div>
+            <div class="row gap-sm wrap">
+              <button id="btnReplay" class="btn btn-tonal" disabled><svg class="ic"><use href="#i-replay"/></svg>Replay simulation</button>
+              <button id="btnExport" class="btn btn-tonal" disabled><svg class="ic"><use href="#i-download"/></svg>Export PNG</button>
+              <button id="btnNew" class="btn btn-filled"><svg class="ic"><use href="#i-plus"/></svg>New image</button>
+            </div>
+          </div>
+
+          <div class="stage">
+            <div class="frame" id="frame">
+              <img id="stageImg" alt="Uploaded scene">
+              <canvas id="overlay"></canvas>
+              <div class="scanline" id="scanline" hidden></div>
+              <div class="phase-badge" id="phaseBadge" hidden>
+                <span class="pulse"></span><span id="phaseText">Analyzing…</span>
+                <button id="btnSkip" class="link-btn" type="button">Skip</button>
+              </div>
+              <div class="tooltip" id="tooltip" hidden></div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="seg" id="layerSeg" role="tablist" aria-label="Map layer">
+              <button data-layer="damage" class="active">Damage</button>
+              <button data-layer="uncertainty">Uncertainty</button>
+              <button data-layer="none">Photo only</button>
+            </div>
+            <label class="toggle"><input type="checkbox" id="tglDet" checked><span class="knob"></span>Detections</label>
+            <label class="toggle"><input type="checkbox" id="tglGrid"><span class="knob"></span>Grid</label>
+            <label class="slider"><span>Opacity</span><input type="range" id="opacity" min="20" max="100" value="70"></label>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+
+        <div class="card" id="detCard" hidden>
+          <div class="card-head"><h3>People &amp; objects found</h3><span class="muted" id="detCount"></span></div>
+          <div class="det-list" id="detList"></div>
+        </div>
+      </div>
+
+      <aside class="side-col">
+        <div class="card pipeline">
+          <div class="card-head"><h3>How it’s thinking</h3><span class="muted" id="totalMs"></span></div>
+          <ol class="steps" id="steps"></ol>
+        </div>
+
+        <div class="card report" id="report" hidden>
+          <div class="card-head"><h3>Scene report</h3></div>
+          <div class="verdict">
+            <span class="verdict-dot" id="repDot"></span>
+            <div><strong id="repLabel">—</strong><small id="repSub" class="muted"></small></div>
+          </div>
+          <div class="meter"><div class="meter-fill" id="repMeter"></div></div>
+          <div class="meter-scale"><span>intact</span><span>destroyed</span></div>
+
+          <div class="stat-grid">
+            <div class="stat"><b id="stPeople">0</b><span>people found</span></div>
+            <div class="stat warn"><b id="stRisk">0</b><span>in damaged zones</span></div>
+            <div class="stat"><b id="stObjects">0</b><span>other objects</span></div>
+            <div class="stat plum"><b id="stConf">0%</b><span>average confidence</span></div>
+          </div>
+
+          <h4>Damage mix (built-up tiles)</h4>
+          <div class="stack" id="repStack"></div>
+          <ul class="mix" id="repMix"></ul>
+
+          <h4>Worth a human look <span class="muted">— most uncertain tiles</span></h4>
+          <div class="chip-row" id="repReview"></div>
+
+          <p class="fine">Prototype scoring uses classical computer-vision cues, not a model trained on labelled disaster imagery.
+            Treat it as triage support and confirm on the ground.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ═════════════ ARCHIVE ═════════════ -->
+  <section id="view-archive" class="view">
+    <div class="archive-head">
+      <div>
+        <h2>Archive</h2>
+        <p class="muted" id="archiveSub">Every scene you analyse is kept here in a local database.</p>
+      </div>
+      <div class="row gap-sm">
+        <button id="clearSearch" class="btn btn-text" hidden><svg class="ic"><use href="#i-x"/></svg>Clear search</button>
+        <label class="select"><span>Sort</span>
+          <select id="sortSel">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="damage">Most damaged</option>
+            <option value="uncertainty">Most uncertain</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div id="archiveGrid" class="archive-grid"></div>
+    <div id="archiveEmpty" class="empty" hidden>
+      <svg class="dz-art" viewBox="0 0 220 150"><circle cx="110" cy="70" r="44" fill="#F2E4D2"/><path d="M84 78l26-24 26 24v26H84z" fill="#E9C9AE"/><path d="M78 80l32-30 32 30z" fill="#B4552D" opacity=".8"/></svg>
+      <p id="emptyText">Nothing here yet — analyse an image and it will appear.</p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+flask>=3.0
+numpy>=1.26
+opencv-python>=4.9
+scipy>=1.11
+scikit-learn>=1.4
+ultralytics>=8.2
